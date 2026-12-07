@@ -148,10 +148,14 @@ def extract_spljnc(splice_jnc, gtf, strand, cons_exons, gtf_exons):
                 nearbyexons = gtf_exons[gtf_exons['transcript_id'].isin([tran])]
                 five_near_end_exon = nearbyexons[nearbyexons['end'] < five_ss].end.max()
                 five_near_start_exon = nearbyexons[nearbyexons['start'] > five_ss].start.min()
-                junctions_five.append(str(geneid + ':chr'+ splice_jnc.chr + ':intron:'+ str(five_near_end_exon+1) +'-' + str(five_near_start_exon-1)))
+                _c = str(splice_jnc.chr)
+                _c = _c if _c.startswith('chr') else 'chr' + _c
+                junctions_five.append(str(geneid + ':' + _c + ':intron:'+ str(five_near_end_exon+1) +'-' + str(five_near_start_exon-1)))
                 '''
                 if geneid in intersecting_genes:
-                    junctions_five.append(str(geneid + ':chr'+ splice_jnc.chr + ':intron:'+ str(five_near_end_exon+1) +'-' + str(five_near_start_exon-1)))
+                    _c = str(splice_jnc.chr)
+                _c = _c if _c.startswith('chr') else 'chr' + _c
+                junctions_five.append(str(geneid + ':' + _c + ':intron:'+ str(five_near_end_exon+1) +'-' + str(five_near_start_exon-1)))
                 else:
                     other_junctions_five.append(str(geneid + ':chr'+ splice_jnc.chr + ':intron:'+ str(five_near_end_exon+1) +'-' + str(five_near_start_exon-1)))
                 '''
@@ -198,10 +202,14 @@ def extract_spljnc(splice_jnc, gtf, strand, cons_exons, gtf_exons):
                 nearbyexons = gtf_exons[gtf_exons['transcript_id'].isin([tran])]
                 three_near_end_exon = nearbyexons[nearbyexons['end'] < three_ss].end.max()
                 three_near_start_exon = nearbyexons[nearbyexons['start'] > three_ss].start.min()
-                junctions_three.append(str(geneid + ':chr'+ splice_jnc.chr + ':intron:'+ str(three_near_end_exon + 1) +'-' + str(three_near_start_exon-1)))
+                _c = str(splice_jnc.chr)
+                _c = _c if _c.startswith('chr') else 'chr' + _c
+                junctions_three.append(str(geneid + ':' + _c + ':intron:'+ str(three_near_end_exon + 1) +'-' + str(three_near_start_exon-1)))
                 '''
                 if geneid in intersecting_genes:
-                    junctions_three.append(str(geneid + ':chr'+ splice_jnc.chr + ':intron:'+ str(three_near_end_exon + 1) +'-' + str(three_near_start_exon-1)))
+                    _c = str(splice_jnc.chr)
+                _c = _c if _c.startswith('chr') else 'chr' + _c
+                junctions_three.append(str(geneid + ':' + _c + ':intron:'+ str(three_near_end_exon + 1) +'-' + str(three_near_start_exon-1)))
                 else:
                     other_junctions_three.append(str(geneid + ':chr'+ splice_jnc.chr + ':intron:'+ str(three_near_end_exon + 1) +'-' + str(three_near_start_exon-1)))
                 '''

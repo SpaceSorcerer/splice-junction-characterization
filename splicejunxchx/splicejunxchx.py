@@ -6,6 +6,7 @@ from sys import argv
 import subprocess
 import time
 from splicejunxchx.func_file import *
+from splicejunxchx.fast_index import StrandChromIndex, build_cons_map
 from splicejunxchx.get_seq_splicesite import *
 from splicejunxchx.extract_splice_junctions import *
 from splicejunxchx.constitutive_exons import *
@@ -239,79 +240,61 @@ def main():
         print(datetime.datetime.now().time())
 
         gtfseqnamelist = set(gtf_df['seqname'].tolist())
-        prev_jncrow_chr = np.nan # temp variable to compare previous iteration
-        prev_jncrow_strand = np.nan # temp variable to compare previous iteration
-        i = 0
-        for jncrow in jnc_df.itertuples(): # iterate through each splice junction
-            i+=1
-            if (jncrow.strand == 1) & (jncrow.chr in gtfseqnamelist): # Determine if its on the + or - strand
-                gtf_search = pos_gtf
-                if (jncrow.strand == prev_jncrow_strand) and (jncrow.chr == prev_jncrow_chr): # Determine if its on the same strand/chr as the previous iteration to save time
-                    gtf_chr = prev_gtf_chr
-                    gtf_exons = prev_gtf_exons
-                    spl_junc_df = prev_spl_junc_df
-                else: # Create 3 dataframes: 1. gtf_chr corresponding chr in gtf file 2. corresponding exons from gtf file 3. splice junctions found on that chromosome and strand
-                    gtf_chr = gtf_search[np.isin(gtf_search['seqname'].values, [jncrow.chr])]
-                    gtf_exons = gtf_chr[np.isin(gtf_chr['feature'].values, ['exon'])]
-                    spl_junc_df = all_spl_junc[np.isin(all_spl_junc['seqname'].values,[jncrow.chr])]
-                    spl_junc_df = spl_junc_df[np.isin(spl_junc_df['strand'].values, ['+'])]
-                five_dict, three_dict = extract_spljnc(jncrow, gtf_chr, '+', cons_exons, gtf_exons) # outputs dictionary of 5' and 3' info to add to final dataframe
-                #final_df.at[jncrow.Index,'alternative_splicing'] = alt_vs_cons_splicing(jncrow, gtf_chr)
-                ss_nearby = closest_splice_sites(jncrow, spl_junc_df)
+        cons_map = build_cons_map(cons_exons)
+        idx_cache = {}
+        def _get_strand_index(chrom, strand_num):
+            key = (chrom, strand_num)
+            sc = idx_cache.get(key)
+            if sc is None:
+                s_char = '+' if strand_num == 1 else '-'
+                gtf_search = pos_gtf if strand_num == 1 else neg_gtf
+                g_chr = gtf_search[gtf_search['seqname'] == chrom]
+                sj_chr = all_spl_junc[(all_spl_junc['seqname'] == chrom) & (all_spl_junc['strand'] == s_char)]
+                sc = StrandChromIndex(g_chr, sj_chr, cons_map)
+                idx_cache[key] = sc
+            return sc
 
-            elif (jncrow.strand == 2) & (jncrow.chr in gtfseqnamelist):
-                gtf_search = neg_gtf
-                if (jncrow.strand == prev_jncrow_strand) and (jncrow.chr == prev_jncrow_chr):
-                    gtf_chr = prev_gtf_chr
-                    gtf_exons = prev_gtf_exons
-                    spl_junc_df = prev_spl_junc_df
-                else:
-                    gtf_chr = gtf_search[np.isin(gtf_search['seqname'].values, [jncrow.chr])]
-                    gtf_exons = gtf_chr[np.isin(gtf_chr['feature'].values, ['exon'])]
-                    spl_junc_df = all_spl_junc[np.isin(all_spl_junc['seqname'].values,[jncrow.chr])]
-                    spl_junc_df = spl_junc_df[np.isin(spl_junc_df['strand'].values, ['-'])]
-                five_dict, three_dict = extract_spljnc(jncrow, gtf_chr, '-', cons_exons, gtf_exons) # outputs dictionary of 5' and 3' info to add to final dataframe
-                #final_df.at[jncrow.Index,'alternative_splicing'] = alt_vs_cons_splicing(jncrow, gtf_chr)
-                ss_nearby = closest_splice_sites(jncrow, spl_junc_df)
+        col_buffers = {c: [np.nan] * len(jnc_df) for c in (five_prime_cols + three_prime_cols + splice_sites_nearby_cols)}
+        if args.phyloPscores != None:
+            for c in ("5phyloPscore", "5phyloPlist", "3phyloPscore", "3phyloPlist"):
+                col_buffers[c] = [np.nan] * len(jnc_df)
 
-            else: # Do not analyze strands that have a unidentified strand
+        for pos_i, jncrow in enumerate(jnc_df.itertuples()): # iterate through each splice junction
+            if (jncrow.strand in (1, 2)) and (jncrow.chr in gtfseqnamelist):
+                s_char = '+' if jncrow.strand == 1 else '-'
+                sc = _get_strand_index(jncrow.chr, jncrow.strand)
+                five_dict, three_dict = sc.extract_spljnc(jncrow, s_char)
+                ss_nearby = sc.closest_splice_sites(jncrow)
+            else:
                 continue
 
-            # If phyloPscore is requested, then using the phyloP_func to get the average score and the arrays for specific values
             if args.phyloPscores != None:
-                fb_phyloPval, fb_extract_phyloP, lb_phyloPval, lb_extract_phyloP = phyloP_func(jncrow,args.phyloPscores[0], args.phyloPscores[1])
+                fb_phyloPval, fb_extract_phyloP, lb_phyloPval, lb_extract_phyloP = phyloP_func(jncrow, args.phyloPscores[0], args.phyloPscores[1])
                 if jncrow.strand == 1:
-                    final_df.at[jncrow.Index, "5phyloPscore"] = fb_phyloPval
-                    final_df.at[jncrow.Index, "5phyloPlist"] = ", ".join(map(str, fb_extract_phyloP))
-                    final_df.at[jncrow.Index, "3phyloPscore"] = lb_phyloPval
-                    final_df.at[jncrow.Index, "3phyloPlist"] = ", ".join(map(str,lb_extract_phyloP))
+                    col_buffers["5phyloPscore"][pos_i] = fb_phyloPval
+                    col_buffers["5phyloPlist"][pos_i] = ", ".join(map(str, fb_extract_phyloP))
+                    col_buffers["3phyloPscore"][pos_i] = lb_phyloPval
+                    col_buffers["3phyloPlist"][pos_i] = ", ".join(map(str, lb_extract_phyloP))
                 elif jncrow.strand == 2:
-                    final_df.at[jncrow.Index, "3phyloPscore"] = fb_phyloPval
-                    final_df.at[jncrow.Index, "3phyloPlist"] = ", ".join(map(str,fb_extract_phyloP))
-                    final_df.at[jncrow.Index, "5phyloPscore"] = lb_phyloPval
-                    final_df.at[jncrow.Index, "5phyloPlist"] = ", ".join(map(str,lb_extract_phyloP))
+                    col_buffers["3phyloPscore"][pos_i] = fb_phyloPval
+                    col_buffers["3phyloPlist"][pos_i] = ", ".join(map(str, fb_extract_phyloP))
+                    col_buffers["5phyloPscore"][pos_i] = lb_phyloPval
+                    col_buffers["5phyloPlist"][pos_i] = ", ".join(map(str, lb_extract_phyloP))
 
-            for val in five_prime_cols: # Add all 5' info into the appropriate columns
-                if val.split('_')[-1] not in five_dict:
-                    final_df.at[jncrow.Index,val] = 0
-                else:
-                    final_df.at[jncrow.Index,val] = five_dict[val.split('_')[-1]]
-            for val in three_prime_cols: # Add all 3' info into the appropriate columns
-                if val.split('_')[-1] not in three_dict:
-                    final_df.at[jncrow.Index,val] = 0
-                else:
-                    final_df.at[jncrow.Index,val] = three_dict[val.split('_')[-1]]
+            for val in five_prime_cols:
+                k = val.split('_')[-1]
+                col_buffers[val][pos_i] = five_dict.get(k, 0)
+            for val in three_prime_cols:
+                k = val.split('_')[-1]
+                col_buffers[val][pos_i] = three_dict.get(k, 0)
             for val in splice_sites_nearby_cols:
-                final_df.at[jncrow.Index, val] = ss_nearby[val]
+                col_buffers[val][pos_i] = ss_nearby[val]
 
-            # Creating temp variables of extracted dataframes to save time on re-extracting the information
-            prev_jncrow_chr = jncrow.chr
-            prev_jncrow_strand = jncrow.strand
-            prev_gtf_chr = gtf_chr
-            prev_gtf_exons= gtf_exons
-            prev_spl_junc_df = spl_junc_df
-            if i % 10000 == 0:
-                print(time.process_time() - start, '%i of %i' % (i,len(jnc_df)))
+            if (pos_i + 1) % 25000 == 0:
+                print(time.process_time() - start, '%i of %i' % (pos_i + 1, len(jnc_df)))
+
+        for c, buf in col_buffers.items():
+            final_df[c] = buf
 
         print("check 5")
         import datetime
