@@ -85,7 +85,7 @@ def extract_spljnc(splice_jnc, gtf, strand, cons_exons, gtf_exons):
             five_con_intron.append(np.nan)
             listofexons = five_info_df_gene[five_info_df_gene['feature'].isin(['exon'])]
             listofexons2 = listofexons.copy()
-            listofexons2['string'] = geneid + ':chr' + listofexons['seqname'] +':exon:' + listofexons['start'].astype(str) + '-' + listofexons['end'].astype(str)
+            listofexons2['string'] = geneid + ':' + listofexons['seqname'].astype(str).map(lambda c: c if c.startswith('chr') else 'chr'+c) + ':exon:' + listofexons['start'].astype(str) + '-' + listofexons['end'].astype(str)
             junctions_five.extend(listofexons2['string'].tolist())
             '''
             if geneid in intersecting_genes:
@@ -99,7 +99,7 @@ def extract_spljnc(splice_jnc, gtf, strand, cons_exons, gtf_exons):
             five_con_intron.append(0)
             listofexons = five_info_df_gene[five_info_df_gene['feature'].isin(['exon'])]
             listofexons2 = listofexons.copy()
-            listofexons2['string'] = geneid + ':chr' + listofexons['seqname'] +':exon:' + listofexons['start'].astype(str) + '-' + listofexons['end'].astype(str)
+            listofexons2['string'] = geneid + ':' + listofexons['seqname'].astype(str).map(lambda c: c if c.startswith('chr') else 'chr'+c) + ':exon:' + listofexons['start'].astype(str) + '-' + listofexons['end'].astype(str)
             junctions_five.extend(listofexons2['string'].tolist())
             '''
             if geneid in intersecting_genes:
@@ -115,10 +115,14 @@ def extract_spljnc(splice_jnc, gtf, strand, cons_exons, gtf_exons):
                 #print(time.process_time() - st,'c')
                 five_near_end_exon = nearbyexons[nearbyexons['end'] < five_ss].end.max()
                 five_near_start_exon = nearbyexons[nearbyexons['start'] > five_ss].start.min()
-                junctions_five.append(str(geneid + ':chr'+ splice_jnc.chr + ':intron:'+ str(five_near_end_exon + 1) +'-' + str(five_near_start_exon-1)))
+                _c = str(splice_jnc.chr)
+                _c = _c if _c.startswith('chr') else 'chr' + _c
+                junctions_five.append(str(geneid + ':' + _c + ':intron:'+ str(five_near_end_exon + 1) +'-' + str(five_near_start_exon-1)))
                 '''
                 if geneid in intersecting_genes:
-                    junctions_five.append(str(geneid + ':chr'+ splice_jnc.chr + ':intron:'+ str(five_near_end_exon + 1) +'-' + str(five_near_start_exon-1)))
+                    _c = str(splice_jnc.chr)
+                _c = _c if _c.startswith('chr') else 'chr' + _c
+                junctions_five.append(str(geneid + ':' + _c + ':intron:'+ str(five_near_end_exon + 1) +'-' + str(five_near_start_exon-1)))
                 else:
                     other_junctions_five.append(str(geneid + ':chr'+ splice_jnc.chr + ':intron:'+ str(five_near_end_exon + 1) +'-' + str(five_near_start_exon-1)))
                 '''
@@ -173,7 +177,7 @@ def extract_spljnc(splice_jnc, gtf, strand, cons_exons, gtf_exons):
             three_con_intron.append(np.nan)
             listofexons = three_info_df_gene[three_info_df_gene['feature'].isin(['exon'])]
             listofexons2 = listofexons.copy()
-            listofexons2['string'] = geneid + ':chr' + listofexons['seqname'] +':exon:' + listofexons['start'].astype(str) + '-' + listofexons['end'].astype(str)
+            listofexons2['string'] = geneid + ':' + listofexons['seqname'].astype(str).map(lambda c: c if c.startswith('chr') else 'chr'+c) + ':exon:' + listofexons['start'].astype(str) + '-' + listofexons['end'].astype(str)
             junctions_three.extend(listofexons2['string'].tolist())
             '''
             if geneid in intersecting_genes:
@@ -186,7 +190,7 @@ def extract_spljnc(splice_jnc, gtf, strand, cons_exons, gtf_exons):
             three_con_intron.append(0)
             listofexons = three_info_df_gene[three_info_df_gene['feature'].isin(['exon'])]
             listofexons2 = listofexons.copy()
-            listofexons2['string'] = geneid + ':chr' + listofexons['seqname'] +':exon:' + listofexons['start'].astype(str) + '-' + listofexons['end'].astype(str)
+            listofexons2['string'] = geneid + ':' + listofexons['seqname'].astype(str).map(lambda c: c if c.startswith('chr') else 'chr'+c) + ':exon:' + listofexons['start'].astype(str) + '-' + listofexons['end'].astype(str)
             junctions_three.extend(listofexons2['string'].tolist())
             cnt_transcripts = Counter(three_info_df_gene['transcript_id'].dropna().tolist())
             sing_trans =  [a for a, b in cnt_transcripts.items() if b == 1]
@@ -221,10 +225,14 @@ def extract_spljnc(splice_jnc, gtf, strand, cons_exons, gtf_exons):
                 nearbyexons = gtf_exons[gtf_exons['transcript_id'].isin([tran])]
                 three_near_end_exon = nearbyexons[nearbyexons['end'] < three_ss].end.max()
                 three_near_start_exon = nearbyexons[nearbyexons['start'] > three_ss].start.min()
-                junctions_three.append(str(geneid + ':chr'+ splice_jnc.chr + ':intron:'+ str(three_near_end_exon+1) +'-' + str(three_near_start_exon-1)))
+                _c = str(splice_jnc.chr)
+                _c = _c if _c.startswith('chr') else 'chr' + _c
+                junctions_three.append(str(geneid + ':' + _c + ':intron:'+ str(three_near_end_exon+1) +'-' + str(three_near_start_exon-1)))
                 '''
                 if geneid in intersecting_genes:
-                    junctions_three.append(str(geneid + ':chr'+ splice_jnc.chr + ':intron:'+ str(three_near_end_exon+1) +'-' + str(three_near_start_exon-1)))
+                    _c = str(splice_jnc.chr)
+                _c = _c if _c.startswith('chr') else 'chr' + _c
+                junctions_three.append(str(geneid + ':' + _c + ':intron:'+ str(three_near_end_exon+1) +'-' + str(three_near_start_exon-1)))
                 else:
                     other_junctions_three.append(str(geneid + ':chr'+ splice_jnc.chr + ':intron:'+ str(three_near_end_exon+1) +'-' + str(three_near_start_exon-1)))
                 '''
@@ -341,102 +349,51 @@ def closest_splice_sites(jnc, splice_list):
                            "5annotated": lb_annotation, "3annotated":fb_annotation}
     return splicesite_dict
 
+_BW_CACHE = {}
+
+def _get_bw(bigwig_path):
+    import pyBigWig
+    bw = _BW_CACHE.get(bigwig_path)
+    if bw is None:
+        bw = pyBigWig.open(bigwig_path)
+        _BW_CACHE[bigwig_path] = bw
+    return bw
+
+def _extract_phylop_window(bw, chrom_ucsc, center_1based, half):
+    chrom_len = bw.chroms().get(chrom_ucsc)
+    if chrom_len is None:
+        return 'NA', ['NA']
+    start_1 = int(center_1based) - half
+    end_1 = int(center_1based) + half
+    q_start = max(0, start_1 - 1)
+    q_end = min(chrom_len, end_1)
+    if q_start >= q_end:
+        return 'NA', ['NA']
+    raw_vals = bw.values(chrom_ucsc, q_start, q_end, numpy=True)
+    # Pad left/right if window extends beyond chromosome bounds
+    left_pad = max(0, 1 - start_1)
+    right_pad = max(0, end_1 - chrom_len)
+    vals_list = ['NA'] * left_pad
+    valid = []
+    for v in raw_vals:
+        if np.isnan(v):
+            vals_list.append('NA')
+        else:
+            rv = float(np.around(v, 3))
+            vals_list.append(rv)
+            valid.append(rv)
+    vals_list.extend(['NA'] * right_pad)
+    if not valid:
+        return 'NA', ['NA']
+    return float(np.around(np.mean(valid), 3)), vals_list
+
 def phyloP_func(jnc, bigwig, rangeval):
-    st = time.process_time()
-    bash_cmd = "bigWigToBedGraph -chrom=chr%s -start=%i -end=%i %s data/phyloPscores.bedGraph" % (jnc.chr, int(jnc.first_base - 100), int(jnc.last_base + 100), bigwig)
-    process = subprocess.Popen(bash_cmd.split(), stdout=subprocess.PIPE)
-    output, error = process.communicate()
-
-    phyloPinfo = pd.read_csv('data/phyloPscores.bedGraph', sep = '\t', names = ['chr', 'start', 'end', 'score'])
-    #print(time.process_time() -st,'1a')
-    #phyloPinfo = phyloPinfo2[['chr', 'end', 'score']].copy()
-    phyloPinfo['start'] = phyloPinfo['start'] + 1
-    '''
-    extract = (jnc.first_base <= phyloPinfo['end']) & (jnc.last_base >= phyloPinfo['start'])
-    extract_phyloP = phyloPinfo[extract]
-    extract_phyloP = extract_phyloP.sort_values(by = ['start'])
-    extract_phyloP['length'] = extract_phyloP['end'] - extract_phyloP['start'] +1
-    '''
-    fb_extract = ((jnc.first_base + int(float(rangeval)/2)) >= phyloPinfo['start']) & ((jnc.first_base - int(float(rangeval)/2)) <= phyloPinfo['end'])
-    fb_phyloP = phyloPinfo[fb_extract]
-    fb_phyloP = fb_phyloP.sort_values(by = ['start'])
-    fb_phyloP["pos"] = fb_phyloP["start"] - jnc.first_base
-    fb_phyloP['length'] = fb_phyloP['end'] - fb_phyloP['start'] +1
-
-    lb_extract = ((jnc.last_base + int(float(rangeval)/2)) >= phyloPinfo['start']) & ((jnc.last_base - int(float(rangeval)/2)) <= phyloPinfo['end'])
-    lb_phyloP = phyloPinfo[lb_extract]
-    lb_phyloP = lb_phyloP.sort_values(by = ['start'])
-    lb_phyloP["pos"] = lb_phyloP["start"] - jnc.last_base
-    lb_phyloP['length'] = lb_phyloP['end'] - lb_phyloP['start'] +1
-
-
-    #print(time.process_time() -st, '2a')
-    if fb_phyloP.empty:
-        fb_score = 'NA'
-        fb_list_fin = ['NA']
-    else:
-        if ((jnc.first_base - int(float(rangeval)/2)) > fb_phyloP['start'].iloc[0]):
-            fb_phyloP['length'].iloc[0] = fb_phyloP['end'].iloc[0] - (jnc.first_base - int(float(rangeval)/2)) +1
-            fb_phyloP["pos"].iloc[0] = int(float(rangeval)/2) *-1
-        elif ((jnc.first_base - int(float(rangeval)/2)) < fb_phyloP['start'].iloc[0]):
-            init_row = {'chr':fb_phyloP['chr'].iloc[0],'start':(jnc.first_base - int(float(rangeval)/2)), 'end':(fb_phyloP['start'].iloc[0]-1), 'pos':-1*int(float(rangeval)/2), 'length': fb_phyloP['start'].iloc[0]- (jnc.first_base - int(float(rangeval)/2))}
-            fb_phyloP = fb_phyloP.append(init_row, ignore_index = True)
-            fb_phyloP = fb_phyloP.sort_values(by = ['start'])
-        if ((jnc.first_base + int(float(rangeval)/2)) < fb_phyloP['end'].iloc[-1]):
-            fb_phyloP['length'].iloc[-1] = (jnc.first_base + int(float(rangeval)/2)) - fb_phyloP['start'].iloc[-1] +1
-            fb_phyloP["pos"].iloc[-1] = int(float(rangeval)/2)
-        elif ((jnc.first_base + int(float(rangeval)/2)) > fb_phyloP['end'].iloc[-1]):
-            fin_row = {'chr':fb_phyloP['chr'].iloc[-1],'end':(jnc.first_base + int(float(rangeval)/2)), 'start':(fb_phyloP['end'].iloc[-1]+1), 'pos':int(float(rangeval)/2), 'length':(jnc.first_base + int(float(rangeval)/2) - (fb_phyloP['end'].iloc[-1]+1) + 1)}
-            fb_phyloP = fb_phyloP.append(fin_row, ignore_index = True)
-            fb_phyloP = fb_phyloP.sort_values(by = ['start'])
-        #fb_score = np.average(fb_phyloP.score, weights = fb_phyloP.length)
-        fb_list_fin = [np.around(fb_phyloP['score'].iloc[0],3)] * fb_phyloP['length'].iloc[0]
-        #fb_phyloP_fin = fb_phyloP[[ 'start','pos','score']]
-        for i in range(1, len(fb_phyloP)):
-            if fb_phyloP['start'].iloc[i] - fb_phyloP['end'].iloc[i-1] == 1:
-                fb_list_fin.extend([np.around(fb_phyloP['score'].iloc[i],3)]*fb_phyloP['length'].iloc[i])
-            else:
-                fb_list_fin.extend(['NA']*(fb_phyloP['start'].iloc[i] - fb_phyloP['end'].iloc[i-1] - 1))
-                fb_list_fin.extend([np.around(fb_phyloP['score'].iloc[i],3)]*fb_phyloP['length'].iloc[i])
-
-        fb_score = np.average([val for val in fb_list_fin if (val not in [np.nan, 'NA']) and (not np.isnan(val))])
-        fb_score = np.around(fb_score,3)
-        #fb_phyloP_fin = fb_phyloP_fin.set_index('start')
-        #fb_list = fb_phyloP_fin.values.tolist()
-
-    if lb_phyloP.empty:
-        lb_score = 'NA'
-        lb_list_fin = ['NA']
-    else:
-        if ((jnc.last_base - int(float(rangeval)/2)) > lb_phyloP['start'].iloc[0]):
-            lb_phyloP['length'].iloc[0] = lb_phyloP['end'].iloc[0] - (jnc.last_base - int(float(rangeval)/2)) +1
-            lb_phyloP["pos"].iloc[0] = int(float(rangeval)/2) *-1
-        elif ((jnc.last_base - int(float(rangeval)/2)) < lb_phyloP['start'].iloc[0]):
-            init_row = {'chr':lb_phyloP['chr'].iloc[0],'start':(jnc.last_base - int(float(rangeval)/2)), 'end':(lb_phyloP['start'].iloc[0]-1), 'pos':-1*int(float(rangeval)/2),'length':lb_phyloP['start'].iloc[0]- (jnc.last_base - int(float(rangeval)/2))}
-            lb_phyloP = lb_phyloP.append(init_row, ignore_index = True)
-            lb_phyloP = lb_phyloP.sort_values(by = ['start'])
-        if ((jnc.last_base + int(float(rangeval)/2)) < lb_phyloP['end'].iloc[-1]):
-            lb_phyloP['length'].iloc[-1] = (jnc.last_base + int(float(rangeval)/2)) - lb_phyloP['start'].iloc[-1] +1
-            lb_phyloP["pos"].iloc[-1] = int(float(rangeval)/2)
-
-        elif ((jnc.last_base + int(float(rangeval)/2)) > lb_phyloP['end'].iloc[-1]):
-            fin_row = {'chr':lb_phyloP['chr'].iloc[-1],'end':(jnc.last_base + int(float(rangeval)/2)), 'start':(lb_phyloP['end'].iloc[-1]+1), 'pos':int(float(rangeval)/2), 'length':(jnc.last_base + int(float(rangeval)/2) - (lb_phyloP['end'].iloc[-1]+1) + 1)}
-            lb_phyloP = lb_phyloP.append(fin_row, ignore_index = True)
-            lb_phyloP = lb_phyloP.sort_values(by = ['start'])
-        #lb_score = np.average(lb_phyloP.score, weights = lb_phyloP.length)
-        lb_list_fin = [np.around(lb_phyloP['score'].iloc[0],3)] * lb_phyloP['length'].iloc[0]
-        #lb_phyloP_fin = lb_phyloP[[ 'start','pos','score']]
-        #lb_phyloP_fin =  lb_phyloP_fin.set_index('start')
-        #lb_list = lb_phyloP_fin.values.tolist()
-        for i in range(1, len(lb_phyloP)):
-            if lb_phyloP['start'].iloc[i] - lb_phyloP['end'].iloc[i-1] == 1:
-                lb_list_fin.extend([np.around(lb_phyloP['score'].iloc[i],3)]*lb_phyloP['length'].iloc[i])
-            else:
-                lb_list_fin.extend(['NA']*(lb_phyloP['start'].iloc[i] - lb_phyloP['end'].iloc[i-1] - 1))
-                lb_list_fin.extend([np.around(lb_phyloP['score'].iloc[i],3)]*lb_phyloP['length'].iloc[i])
-        lb_score = np.average([val for val in lb_list_fin if (val not in [np.nan, 'NA']) and (not np.isnan(val))])
-        lb_score = np.around(lb_score,3)
-    #print(time.process_time() -st, '3a')
+    bw = _get_bw(bigwig)
+    chrom_str = str(jnc.chr)
+    chrom_ucsc = chrom_str if chrom_str.startswith('chr') else 'chr' + chrom_str
+    half = int(float(rangeval) / 2)
+    fb_score, fb_list_fin = _extract_phylop_window(bw, chrom_ucsc, jnc.first_base, half)
+    lb_score, lb_list_fin = _extract_phylop_window(bw, chrom_ucsc, jnc.last_base, half)
     return fb_score, fb_list_fin, lb_score, lb_list_fin
 
 
