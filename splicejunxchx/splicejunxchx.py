@@ -166,9 +166,9 @@ def main():
         print(datetime.datetime.now().time()) 
         #  Final df to develop
         #final_df = jnc_df.iloc[0:100,0:6]
-        final_df = jnc_df.iloc[:,np.r_[0:8,9]].copy()
-        #final_df = jnc_df[col_names[0:6]]
         jnc_df = jnc_df.sort_values(by = ['chr','strand'])
+        final_df = jnc_df.iloc[:,np.r_[0:8,9]].copy()
+        assert (final_df.index == jnc_df.index).all(), "final_df and jnc_df index mismatch!"
         # add_cols is all the data we want to gather and have in our final datarame
         add_cols = ["5_in_gene","5_in_strandofgene", "5_in_exon","5_in_constitutiveexon","5_in_intron", "5_in_constitutiveintron","5_in_fiveprimeutr","5_in_threeprimeutr","5_in_CDS","5_in_startcodon","5_in_stopcodon", "3_in_gene","3_in_strandofgene", "3_in_exon",  "3_in_constitutiveexon","3_in_intron","3_in_constitutiveintron","3_in_fiveprimeutr","3_in_threeprimeutr","3_in_CDS","3_in_startcodon","3_in_stopcodon","3_in_strandofgene"]
 
@@ -294,7 +294,7 @@ def main():
                 print(time.process_time() - start, '%i of %i' % (pos_i + 1, len(jnc_df)))
 
         for c, buf in col_buffers.items():
-            final_df[c] = buf
+            final_df[c] = pd.Series(buf, index=jnc_df.index)
 
         print("check 5")
         import datetime
@@ -306,8 +306,9 @@ def main():
             seqs_site3 =  seqs_site3.reindex(index=seqs_site3.index.to_series().str.slice(start=3).astype(float).sort_values().index) # order sequences based on JNC_ID index values
             seqs_site5 = seqs_site5.reindex(index=seqs_site5.index.to_series().str.slice(start=3).astype(float).sort_values().index)
             final_df = final_df.reindex(index=final_df.index.to_series().str.slice(start=3).astype(float).sort_values().index) # order final_df based on JNC_ID index values
-            final_df.loc[final_df.index.isin(seqs_site3.index.tolist()),"3ss_sequence_51bp"] = seqs_site3['seq'].tolist() # Attach list of sequences to series
-            final_df.loc[final_df.index.isin(seqs_site5.index.tolist()),"5ss_sequence_51bp"] = seqs_site5['seq'].tolist() # Attach list of sequences to series
+            assert not seqs_site3.index.duplicated().any() and not seqs_site5.index.duplicated().any(), "Duplicate JNC_ID in bedtools sequence output!"
+            final_df.loc[seqs_site3.index, "3ss_sequence_51bp"] = seqs_site3['seq'] # Index-aligned assignment
+            final_df.loc[seqs_site5.index, "5ss_sequence_51bp"] = seqs_site5['seq'] # Index-aligned assignment
             
             # Extract sequences needed for maxEnt and the 2bp at the 5' and 3' end
 
